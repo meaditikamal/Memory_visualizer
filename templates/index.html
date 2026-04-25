@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Dynamic Memory Management Visualizer</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand-block">
+        <div class="brand-mark" aria-hidden="true">
+          <span></span>
+          <span></span>
+          <span></span>
+        </div>
+        <div>
+          <p class="eyebrow">Operating Systems Project</p>
+          <h1>Dynamic Memory Management Visualizer</h1>
+          <p>Interactive simulation dashboard for paging, segmentation, and virtual memory.</p>
+        </div>
+      </div>
+      <button id="globalReset" class="icon-button" title="Reset all simulations" aria-label="Reset all simulations">Reset</button>
+    </header>
+
+    <main class="dashboard">
+      <section class="project-snapshot" aria-label="Project snapshot">
+        <div class="snapshot-copy">
+          <p class="eyebrow">Project Snapshot</p>
+          <h2>Visualize how an operating system maps, replaces, and translates memory.</h2>
+          <p>
+            Run classroom-ready demos with animated memory frames, segment maps, page-fault tracking,
+            and a side-by-side FIFO versus LRU comparison.
+          </p>
+        </div>
+        <div class="snapshot-grid" aria-label="Main simulation modules">
+          <article class="snapshot-card accent-blue">
+            <span>01</span>
+            <strong>Paging</strong>
+            <p>Page hits, faults, frames, FIFO and LRU replacement.</p>
+          </article>
+          <article class="snapshot-card accent-green">
+            <span>02</span>
+            <strong>Segmentation</strong>
+            <p>Code, heap, stack allocation and address translation.</p>
+          </article>
+          <article class="snapshot-card accent-amber">
+            <span>03</span>
+            <strong>Virtual Memory</strong>
+            <p>Demand paging with visible RAM and disk interaction.</p>
+          </article>
+          <article class="snapshot-card accent-coral">
+            <span>04</span>
+            <strong>Comparison</strong>
+            <p>FIFO and LRU results presented as clear fault bars.</p>
+          </article>
+        </div>
+      </section>
+
+      <nav class="tabs" aria-label="Simulation sections">
+        <button class="tab active" data-tab="paging">Paging</button>
+        <button class="tab" data-tab="segmentation">Segmentation</button>
+        <button class="tab" data-tab="virtual">Virtual Memory</button>
+        <button class="tab" data-tab="comparison">Comparison</button>
+      </nav>
+
+      <section id="paging" class="panel active">
+        <aside class="input-panel">
+          <div class="panel-heading">
+            <span class="module-icon blue">P</span>
+            <div>
+              <h2>Paging Simulation</h2>
+              <p>Follow each page reference as it enters or reuses a memory frame.</p>
+            </div>
+          </div>
+          <div class="algorithm-strip" aria-label="Paging techniques">
+            <span>FIFO</span>
+            <span>LRU</span>
+            <span>Page Faults</span>
+          </div>
+          <label>Frames
+            <input id="pagingFrames" type="number" min="1" max="12" value="3">
+          </label>
+          <label>Reference String
+            <input id="pagingRefs" type="text" value="7, 0, 1, 2, 0, 3, 0, 4, 2, 3, 0, 3, 2">
+          </label>
+          <label>Algorithm
+            <select id="pagingAlgorithm">
+              <option value="FIFO">FIFO</option>
+              <option value="LRU">LRU</option>
+            </select>
+          </label>
+          <div class="button-row">
+            <button id="runPaging">Run</button>
+            <button id="nextPaging" disabled>Next</button>
+            <button id="autoPaging" disabled>Auto Run</button>
+          </div>
+          <label>Speed
+            <input id="pagingSpeed" type="range" min="250" max="1800" step="50" value="900">
+          </label>
+          <div class="how-card">
+            <strong>How it works</strong>
+            <p>Each reference is checked against frames. A miss creates a page fault and may replace an older page.</p>
+          </div>
+          <p id="pagingError" class="error" role="alert"></p>
+        </aside>
+        <section class="visual-panel">
+          <div class="visual-title">
+            <div>
+              <h3>Frame Allocation Timeline</h3>
+              <p>Green indicates a page hit. Red indicates a page fault.</p>
+            </div>
+            <div class="legend">
+              <span><i class="legend-hit"></i>Hit</span>
+              <span><i class="legend-fault"></i>Fault</span>
+            </div>
+          </div>
+          <div class="stats" id="pagingStats"></div>
+          <canvas id="pagingCanvas" width="900" height="460"></canvas>
+          <div id="pagingLog" class="event-log"></div>
+        </section>
+      </section>
+
+      <section id="segmentation" class="panel">
+        <aside class="input-panel">
+          <div class="panel-heading">
+            <span class="module-icon green">S</span>
+            <div>
+              <h2>Segmentation</h2>
+              <p>Build a physical memory map from named logical segments.</p>
+            </div>
+          </div>
+          <div class="algorithm-strip" aria-label="Segmentation concepts">
+            <span>Base</span>
+            <span>Limit</span>
+            <span>Logical to Physical</span>
+          </div>
+          <div id="segmentRows" class="segment-rows"></div>
+          <button id="addSegment" class="secondary">Add Segment</button>
+          <button id="runSegmentation">Build Layout</button>
+          <hr>
+          <label>Segment
+            <select id="translateSegment"></select>
+          </label>
+          <label>Offset
+            <input id="translateOffset" type="number" min="0" value="120">
+          </label>
+          <button id="translateAddress" disabled>Translate Address</button>
+          <div class="how-card">
+            <strong>How it works</strong>
+            <p>The offset is valid only when it is smaller than the segment limit; physical address equals base plus offset.</p>
+          </div>
+          <p id="segmentationError" class="error" role="alert"></p>
+        </aside>
+        <section class="visual-panel">
+          <div class="visual-title">
+            <div>
+              <h3>Physical Memory Layout</h3>
+              <p>Segments are drawn by base address and size.</p>
+            </div>
+            <div class="legend">
+              <span><i class="legend-segment"></i>Segment</span>
+              <span><i class="legend-fault"></i>Invalid</span>
+            </div>
+          </div>
+          <div class="stats" id="segmentationStats"></div>
+          <canvas id="segmentationCanvas" width="900" height="460"></canvas>
+          <div id="segmentationLog" class="event-log"></div>
+        </section>
+      </section>
+
+      <section id="virtual" class="panel">
+        <aside class="input-panel">
+          <div class="panel-heading">
+            <span class="module-icon amber">V</span>
+            <div>
+              <h2>Virtual Memory</h2>
+              <p>Watch demand paging move pages between disk and main memory.</p>
+            </div>
+          </div>
+          <div class="algorithm-strip" aria-label="Virtual memory concepts">
+            <span>Demand Paging</span>
+            <span>RAM</span>
+            <span>Disk</span>
+          </div>
+          <label>Memory Frames
+            <input id="virtualFrames" type="number" min="1" max="12" value="3">
+          </label>
+          <label>Reference String
+            <input id="virtualRefs" type="text" value="1, 2, 3, 2, 4, 1, 5, 2, 1, 6">
+          </label>
+          <div class="button-row">
+            <button id="runVirtual">Run</button>
+            <button id="nextVirtual" disabled>Next</button>
+            <button id="autoVirtual" disabled>Auto Run</button>
+          </div>
+          <label>Speed
+            <input id="virtualSpeed" type="range" min="250" max="1800" step="50" value="900">
+          </label>
+          <div class="how-card">
+            <strong>How it works</strong>
+            <p>A referenced page is loaded from disk only when it is missing from RAM, producing a demand-page fault.</p>
+          </div>
+          <p id="virtualError" class="error" role="alert"></p>
+        </aside>
+        <section class="visual-panel">
+          <div class="visual-title">
+            <div>
+              <h3>RAM and Disk Interaction</h3>
+              <p>The arrow highlights load or swap activity.</p>
+            </div>
+            <div class="legend">
+              <span><i class="legend-memory"></i>RAM</span>
+              <span><i class="legend-disk"></i>Disk</span>
+            </div>
+          </div>
+          <div class="stats" id="virtualStats"></div>
+          <canvas id="virtualCanvas" width="900" height="460"></canvas>
+          <div id="virtualLog" class="event-log"></div>
+        </section>
+      </section>
+
+      <section id="comparison" class="panel">
+        <aside class="input-panel">
+          <div class="panel-heading">
+            <span class="module-icon coral">C</span>
+            <div>
+              <h2>FIFO vs LRU</h2>
+              <p>Compare replacement strategies using the same reference string.</p>
+            </div>
+          </div>
+          <div class="algorithm-strip" aria-label="Comparison algorithms">
+            <span>FIFO</span>
+            <span>LRU</span>
+            <span>Winner</span>
+          </div>
+          <label>Frames
+            <input id="compareFrames" type="number" min="1" max="12" value="3">
+          </label>
+          <label>Reference String
+            <input id="compareRefs" type="text" value="7, 0, 1, 2, 0, 3, 0, 4, 2, 3, 0, 3, 2">
+          </label>
+          <button id="runComparison">Compare</button>
+          <div class="how-card">
+            <strong>How it works</strong>
+            <p>Both algorithms run on identical input, then the lower page-fault count is highlighted as the winner.</p>
+          </div>
+          <p id="comparisonError" class="error" role="alert"></p>
+        </aside>
+        <section class="visual-panel">
+          <div class="visual-title">
+            <div>
+              <h3>Algorithm Performance</h3>
+              <p>Shorter fault bars indicate better performance for the selected workload.</p>
+            </div>
+            <div class="legend">
+              <span><i class="legend-fifo"></i>FIFO</span>
+              <span><i class="legend-lru"></i>LRU</span>
+            </div>
+          </div>
+          <div class="stats" id="comparisonStats"></div>
+          <canvas id="comparisonCanvas" width="900" height="460"></canvas>
+          <div id="comparisonLog" class="event-log"></div>
+        </section>
+      </section>
+    </main>
+
+    <script type="module" src="{{ url_for('static', filename='js/app.js') }}"></script>
+  </body>
+</html>
